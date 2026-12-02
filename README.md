@@ -6,10 +6,14 @@
 
 **Sunpetal Acres** — an original tiny gardening game for the make.fun
 best-gardening-game bounty. Plant seeds, water them, harvest for coins,
-and reach 300 coins before Day 28 ends. Four crops (carrot, tomato,
-pumpkin, sunflower), four seasons that change the palette and which crop
-grows best, a gardener with a watering can, and a season calendar, seed
-inventory and harvest inventory on screen at all times.
+and win by reaching 300 coins, harvesting all 12 crops, and reaching
+Day 15 before Day 28 ends. Twelve crops (carrot, tomato, pumpkin,
+sunflower, strawberry, corn, eggplant, cabbage, lettuce, pepper,
+broccoli, potato), four seasons that change the palette and which crop
+grows best, a gardener with a watering can, bees that pollinate flowers,
+aphids to squash, watering-can upgrades, achievements, and a season
+calendar, seed inventory and harvest inventory on screen at all times.
+Dry beds essentially stop growing, so watering every day matters.
 
 ## How to play
 
@@ -18,11 +22,13 @@ no build step. Click a bed to plant the selected seed, click a growing
 crop to water it (watered crops grow faster), click a ripe crop to
 harvest it for coins. In-season crops pay a bonus.
 
-- Keys `1–4` pick a seed, `Space` waters / plants / harvests the bed
+- Keys `1–9`, `0`, `-`, `=` pick a seed, `Space` waters / plants / harvests the bed
   under the mouse, `H` harvests everything ripe, `N` advances to the
-  next day (refills the watering can), `R` restarts after the year ends.
+  next day (refills the watering can), `U` upgrades the watering can,
+  `R` restarts after the year ends.
 - A season lasts 7 days; the year is 28 days across Spring, Summer,
-  Autumn and Winter. Reach the 300-coin goal before the year ends.
+  Autumn and Winter. Win by reaching 300 coins, harvesting all 12 crop
+  types, and reaching Day 15 before the year ends.
 
 ## Layout
 

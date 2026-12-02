@@ -1,7 +1,8 @@
 // Sunpetal Acres — an original tiny gardening game.
 // Plain canvas 2D, no libraries, no network. All art is drawn with canvas shapes.
 // Play: click a bed to plant the selected seed, water it to grow it faster,
-// click a ripe crop to harvest it for coins. Reach 300 coins before Day 28 ends.
+// click a ripe crop to harvest it for coins. Win: 300 coins + all 12 crops
+// harvested + Day 15 reached, before Day 28 ends.
 (function () {
   'use strict';
 
@@ -35,6 +36,10 @@
     { id: 'corn', name: 'Corn', key: '6', color: '#ffd60a', leaf: '#4c9a2a', grow: 12, value: 30, best: 'Summer', desc: 'Tall golden stalk' },
     { id: 'eggplant', name: 'Eggplant', key: '7', color: '#7b2fbe', leaf: '#2e7d32', grow: 10, value: 26, best: 'Autumn', desc: 'Glossy purple fruit' },
     { id: 'cabbage', name: 'Cabbage', key: '8', color: '#69b578', leaf: '#2f7d32', grow: 9, value: 22, best: 'Winter', desc: 'Round frost-hardy head' },
+    { id: 'lettuce', name: 'Lettuce', key: '9', color: '#8fce6e', leaf: '#4c9a2a', grow: 5, value: 14, best: 'Spring', desc: 'Crisp leafy green' },
+    { id: 'pepper', name: 'Pepper', key: '0', color: '#ff6b35', leaf: '#2e7d32', grow: 10, value: 32, best: 'Summer', desc: 'Hot red-orange pods' },
+    { id: 'broccoli', name: 'Broccoli', key: '-', color: '#2e7d32', leaf: '#1b5e20', grow: 9, value: 24, best: 'Autumn', desc: 'Dark green florets' },
+    { id: 'potato', name: 'Potato', key: '=', color: '#a67c52', leaf: '#4c9a2a', grow: 8, value: 18, best: 'Winter', desc: 'Earthy brown tubers' },
   ];
   var SEASONS = [
     { name: 'Spring', color: '#7ed07a', skyTop: '#8fd8ff', skyBot: '#dff5d8', ground: '#6fbf5a' },
@@ -59,11 +64,11 @@
     }
     return {
       day: 1, coins: 20, earned: 0, water: 100,
-      seeds: { carrot: 6, tomato: 5, pumpkin: 4, sunflower: 4, strawberry: 5, corn: 4, eggplant: 4, cabbage: 5 },
-      harvest: { carrot: 0, tomato: 0, pumpkin: 0, sunflower: 0, strawberry: 0, corn: 0, eggplant: 0, cabbage: 0 },
+      seeds: { carrot: 6, tomato: 5, pumpkin: 4, sunflower: 4, strawberry: 5, corn: 4, eggplant: 4, cabbage: 5, lettuce: 6, pepper: 4, broccoli: 4, potato: 5 },
+      harvest: { carrot: 0, tomato: 0, pumpkin: 0, sunflower: 0, strawberry: 0, corn: 0, eggplant: 0, cabbage: 0, lettuce: 0, pepper: 0, broccoli: 0, potato: 0 },
       selected: 0, beds: beds, over: false, won: false,
       canLevel: 1, muted: false, grownSet: {},
-      achievements: { firstHarvest: false, coins100: false, all8: false },
+      achievements: { firstHarvest: false, coins100: false, all12: false },
       bees: [], pests: [],
       message: 'Welcome to Sunpetal Acres! Plant a seed to begin.',
       msgAt: 0, time: 0, rain: false,
@@ -86,14 +91,14 @@
   function applyShotPreset() {
     if (SHOT === 'play') {
       S.day = 9; S.coins = 86; S.earned = 66; S.water = 72;
-      S.seeds = { carrot: 3, tomato: 2, pumpkin: 3, sunflower: 2, strawberry: 4, corn: 3, eggplant: 2, cabbage: 3 };
-      S.harvest = { carrot: 4, tomato: 2, pumpkin: 0, sunflower: 1, strawberry: 2, corn: 1, eggplant: 0, cabbage: 1 };
-      S.selected = 4; S.canLevel = 2;
-      S.grownSet = { carrot: 1, tomato: 1, sunflower: 1, strawberry: 1, corn: 1, cabbage: 1 };
+      S.seeds = { carrot: 3, tomato: 2, pumpkin: 3, sunflower: 2, strawberry: 4, corn: 3, eggplant: 2, cabbage: 3, lettuce: 4, pepper: 3, broccoli: 3, potato: 4 };
+      S.harvest = { carrot: 4, tomato: 2, pumpkin: 0, sunflower: 1, strawberry: 2, corn: 1, eggplant: 0, cabbage: 1, lettuce: 1, pepper: 1, broccoli: 0, potato: 0 };
+      S.selected = 9; S.canLevel = 2;
+      S.grownSet = { carrot: 1, tomato: 1, sunflower: 1, strawberry: 1, corn: 1, cabbage: 1, lettuce: 1, pepper: 1 };
       var plan = [
         ['strawberry', 0.55], ['corn', 0.45], ['pumpkin', 0.78], ['sunflower', 1],
         ['tomato', 1],    ['carrot', 0.62], ['eggplant', 0.3], ['cabbage', 1],
-        ['carrot', 0.9],  ['sunflower', 0.55], ['strawberry', 0.2], ['corn', 0.42],
+        ['lettuce', 0.9],  ['pepper', 0.55], ['broccoli', 0.2], ['potato', 0.42],
       ];
       for (var i = 0; i < 12; i++) {
         S.beds[i].crop = plan[i][0]; S.beds[i].growth = plan[i][1];
@@ -112,15 +117,15 @@
       S.pests = [{ bed: 6, x: 0, y: 0 }];
     } else if (SHOT === 'end') {
       S.day = 28; S.coins = 342; S.earned = 322; S.water = 40;
-      S.seeds = { carrot: 0, tomato: 1, pumpkin: 0, sunflower: 0, strawberry: 0, corn: 1, eggplant: 0, cabbage: 0 };
-      S.harvest = { carrot: 9, tomato: 7, pumpkin: 4, sunflower: 5, strawberry: 6, corn: 5, eggplant: 4, cabbage: 5 };
+      S.seeds = { carrot: 0, tomato: 1, pumpkin: 0, sunflower: 0, strawberry: 0, corn: 1, eggplant: 0, cabbage: 0, lettuce: 0, pepper: 0, broccoli: 1, potato: 0 };
+      S.harvest = { carrot: 9, tomato: 7, pumpkin: 4, sunflower: 5, strawberry: 6, corn: 5, eggplant: 4, cabbage: 5, lettuce: 6, pepper: 4, broccoli: 3, potato: 4 };
       S.canLevel = 3;
-      S.grownSet = { carrot: 1, tomato: 1, pumpkin: 1, sunflower: 1, strawberry: 1, corn: 1, eggplant: 1, cabbage: 1 };
-      S.achievements = { firstHarvest: true, coins100: true, all8: true };
+      S.grownSet = { carrot: 1, tomato: 1, pumpkin: 1, sunflower: 1, strawberry: 1, corn: 1, eggplant: 1, cabbage: 1, lettuce: 1, pepper: 1, broccoli: 1, potato: 1 };
+      S.achievements = { firstHarvest: true, coins100: true, all12: true };
       S.over = true; S.won = true;
-      var plan2 = [['pumpkin', 1], ['sunflower', 1], ['tomato', 0.7], ['carrot', 1], ['strawberry', 1], ['corn', 0.8], ['eggplant', 1], ['cabbage', 0.9]];
+      var plan2 = [['pumpkin', 1], ['sunflower', 1], ['tomato', 0.7], ['carrot', 1], ['strawberry', 1], ['corn', 0.8], ['eggplant', 1], ['cabbage', 0.9], ['lettuce', 1], ['pepper', 0.85], ['broccoli', 1], ['potato', 0.9]];
       for (var j = 0; j < 12; j++) {
-        var p = plan2[j % 8];
+        var p = plan2[j];
         S.beds[j].crop = p[0]; S.beds[j].growth = p[1]; S.beds[j].moisture = 0.5;
       }
       S.message = 'Harvest festival! The year is done.';
@@ -240,15 +245,39 @@
     sfxHarvest(); sfxCoin();
     if (!S.achievements.firstHarvest) S.achievements.firstHarvest = true;
     if (S.coins >= 100) S.achievements.coins100 = true;
-    if (Object.keys(S.grownSet).length >= 8) S.achievements.all8 = true;
+    if (Object.keys(S.grownSet).length >= CROPS.length) S.achievements.all12 = true;
     say('Harvested a ' + def.name + ' for +' + gain + ' coins!' + (bonus ? ' (in-season bonus!)' : '') + (poll ? ' (pollinated +5!)' : ''));
     checkWin();
   }
+  // ---- growth: one formula everywhere (overnight AND the live tick) ----
+  // Overnight growth per bed = (1 / grow) * moisture * season * pollinated * pest,
+  // normalized so a watered crop matures in ~grow days averaged over seasons.
+  // Factor ratios (exactly as designed): watered 1.6x vs dry 0.05x — dry beds
+  // essentially stop, so watering is mandatory, not optional; in-season 1.25x
+  // vs off-season 0.8x; pollinated 1.5x; aphid-infested 0.4x.
+  // Carrot (grow 6) matures in ~5-8 watered days; pumpkin (grow 13) in ~10-16.
+  function growthRate(bed) {
+    var def = cropDef(bed.crop);
+    var rate = (1 / def.grow) * (bed.moisture > 0.5 ? 1.6 : 0.05);
+    if (def.best === season().name) rate *= 1.25; else rate *= 0.8;
+    rate /= 1.6; // normalize: watered in-season pace is 1/grow per day
+    if (bed.pollinated) rate *= 1.5;
+    if (bed.pest) rate *= 0.4;
+    return rate;
+  }
+  function typesHarvested() {
+    var n = 0;
+    for (var i = 0; i < CROPS.length; i++) if (S.harvest[CROPS[i].id] > 0) n++;
+    return n;
+  }
+  function winConditionMet() {
+    return S.coins >= GOAL && typesHarvested() >= CROPS.length && S.day >= 15;
+  }
   function checkWin() {
-    if (!S.over && S.coins >= GOAL) { S.over = true; S.won = true; say('Goal reached! Sunpetal Acres is a triumph!'); }
+    if (!S.over && winConditionMet()) { S.over = true; S.won = true; say('Goal reached! All 12 crops harvested — Sunpetal Acres is a triumph!'); }
   }
   // ---- living systems: pollinator bees + aphid pests ----
-  var FLOWER_CROPS = { sunflower: 1, strawberry: 1, corn: 1 };
+  var FLOWER_CROPS = { sunflower: 1, strawberry: 1, corn: 1, pepper: 1 };
   function floweringBeds() {
     var out = [];
     for (var i = 0; i < S.beds.length; i++) {
@@ -310,23 +339,17 @@
     if (S.over) return;
     S.day++;
     S.water = 100;
-    // overnight growth: watered beds grow, dry beds barely do
+    // overnight growth: per-crop pace from growthRate() — dry beds barely grow
     for (var i = 0; i < S.beds.length; i++) {
       var b = S.beds[i];
-      if (b.crop && b.growth < 1) {
-        var rate = 0.22 * (b.moisture > 0.5 ? 1.6 : 0.7);
-        if (cropDef(b.crop).best === season().name) rate *= 1.25;
-        if (b.pollinated) rate *= 1.5;
-        if (b.pest) rate *= 0.4;
-        b.growth = Math.min(1, b.growth + rate);
-      }
+      if (b.crop && b.growth < 1) b.growth = Math.min(1, b.growth + growthRate(b));
       b.moisture = Math.max(0.15, b.moisture - 0.35);
     }
     // a little rain sometimes (seeded, so screenshots stay deterministic)
     S.rain = rng() < 0.25;
     if (S.rain) { for (var j = 0; j < S.beds.length; j++) S.beds[j].moisture = 1; }
     if (S.day > YEAR_DAYS) {
-      S.over = true; S.won = S.coins >= GOAL;
+      S.over = true; S.won = winConditionMet();
       say(S.won ? 'Year complete — goal reached!' : 'Year complete — the garden rests.');
     } else {
       var s = season();
@@ -365,10 +388,10 @@
     // mute button (top-right of HUD) + upgrade button (HUD, under water meter)
     if (p.x >= 1216 && p.x <= 1252 && p.y >= 84 && p.y <= 118) { S.muted = !S.muted; say(S.muted ? 'Sound muted. Press M to unmute.' : 'Sound on!'); return; }
     if (p.x >= 24 && p.x <= 324 && p.y >= 122 && p.y <= 152 && S.canLevel < 3) { upgradeCan(); return; }
-    // seed picker strip: 8 seeds in two rows of 4
-    for (var i = 0; i < 8; i++) {
-      var bx = 40 + (i % 4) * 102, by = 590 + Math.floor(i / 4) * 40;
-      if (p.x >= bx && p.x <= bx + 90 && p.y >= by && p.y <= by + 34) { S.selected = i; sfxTone(600, 0.06, 'sine', 0.1); return; }
+    // seed picker strip: 12 seeds in three rows of 4
+    for (var i = 0; i < 12; i++) {
+      var bx = 40 + (i % 4) * 102, by = 586 + Math.floor(i / 4) * 36;
+      if (p.x >= bx && p.x <= bx + 90 && p.y >= by && p.y <= by + 32) { S.selected = i; sfxTone(600, 0.06, 'sine', 0.1); return; }
     }
     var bed = bedAt(p.x, p.y);
     if (bed) {
@@ -378,7 +401,9 @@
   });
   window.addEventListener('keydown', function (e) {
     if (SHOT) return;
-    if (e.key >= '1' && e.key <= '8') { S.selected = parseInt(e.key, 10) - 1; sfxTone(600, 0.06, 'sine', 0.1); }
+    // seed keys: 1-9 pick crops 1-9, 0 picks #10, - picks #11, = picks #12
+    var KEYMAP = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '0': 9, '-': 10, '=': 11 };
+    if (e.key in KEYMAP) { S.selected = KEYMAP[e.key]; sfxTone(600, 0.06, 'sine', 0.1); }
     else if (e.key === 'u' || e.key === 'U') { upgradeCan(); }
     else if (e.key === 'm' || e.key === 'M') { S.muted = !S.muted; say(S.muted ? 'Sound muted.' : 'Sound on!'); }
     else if (e.key === ' ') { e.preventDefault(); var b = bedAt(mouse.x, mouse.y) || S.beds[0]; if (!b.crop) plant(b); else if (!isReady(b)) water(b); else harvest(b); }
@@ -397,13 +422,7 @@
       updateBees(dt);
       for (var i = 0; i < S.beds.length; i++) {
         var b = S.beds[i];
-        if (b.crop && b.growth < 1) {
-          var rate = dt / (cropDef(b.crop).grow * 10) * (b.moisture > 0.5 ? 1.8 : 0.7);
-          if (cropDef(b.crop).best === season().name) rate *= 1.3;
-          if (b.pollinated) rate *= 1.5;
-          if (b.pest) rate *= 0.4;
-          b.growth = Math.min(1, b.growth + rate);
-        }
+        if (b.crop && b.growth < 1) b.growth = Math.min(1, b.growth + growthRate(b) * dt / 60);
         b.moisture = Math.max(0.1, b.moisture - dt * 0.004);
       }
     }
@@ -513,6 +532,49 @@
         ctx.strokeStyle = '#4c9a2a'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(cx, base - 16, 13, -1.0, 1.0); ctx.stroke();
         ctx.beginPath(); ctx.arc(cx, base - 16, 13, Math.PI - 1.0, Math.PI + 1.0); ctx.stroke();
+      } else if (def.id === 'lettuce') {
+        // crisp leafy head: layered light-green leaves
+        ctx.fillStyle = '#4c9a2a';
+        for (var lk = -1; lk <= 1; lk++) { ctx.beginPath(); ctx.ellipse(cx + lk * 15, base - 14, 14, 9, lk * 0.3, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#8fce6e';
+        ctx.beginPath(); ctx.ellipse(cx, base - 22, 20, 16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b5e39a';
+        ctx.beginPath(); ctx.ellipse(cx - 5, base - 26, 12, 10, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + 7, base - 20, 10, 8, 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#5da83c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, base - 22, 11, -1.0, 1.0); ctx.stroke();
+      } else if (def.id === 'pepper') {
+        // green bush + glossy red-orange pods hanging down
+        ctx.fillStyle = def.leaf;
+        for (var pk = -1; pk <= 1; pk++) { ctx.beginPath(); ctx.ellipse(cx + pk * 15, base - 24, 14, 10, pk * 0.3, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = def.color;
+        ctx.beginPath(); ctx.ellipse(cx - 13, base - 12, 8, 13, -0.25, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + 12, base - 10, 8, 13, 0.25, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx, base - 20, 8, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffb199'; circle(cx - 15, base - 18, 2.5, '#ffb199'); circle(cx + 10, base - 16, 2.5, '#ffb199');
+        ctx.fillStyle = '#2e7d32';
+        ctx.beginPath(); ctx.moveTo(cx - 4, base - 32); ctx.lineTo(cx + 4, base - 32); ctx.lineTo(cx, base - 26); ctx.closePath(); ctx.fill();
+      } else if (def.id === 'broccoli') {
+        // thick stalk + dark green floret cluster
+        ctx.fillStyle = '#7cb342';
+        ctx.fillRect(cx - 4, base - 26, 8, 26);
+        ctx.fillStyle = '#2e7d32';
+        circle(cx - 11, base - 30, 10, '#2e7d32'); circle(cx + 11, base - 30, 10, '#2e7d32');
+        circle(cx, base - 38, 12, '#2e7d32');
+        ctx.fillStyle = '#43a047';
+        circle(cx - 13, base - 33, 5, '#43a047'); circle(cx + 9, base - 33, 5, '#43a047'); circle(cx, base - 42, 5, '#43a047');
+        ctx.fillStyle = '#a5d6a7'; circle(cx - 8, base - 40, 2.5, '#a5d6a7'); circle(cx + 10, base - 36, 2.5, '#a5d6a7');
+      } else if (def.id === 'potato') {
+        // leafy tops + brown tubers half-buried in a soil mound
+        ctx.fillStyle = def.leaf;
+        for (var tk = -1; tk <= 1; tk++) { ctx.beginPath(); ctx.ellipse(cx + tk * 13, base - 30, 11, 6, tk * 0.4, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#6b4423';
+        ctx.beginPath(); ctx.ellipse(cx, base - 4, 26, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = def.color;
+        ctx.beginPath(); ctx.ellipse(cx - 12, base - 8, 11, 8, -0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + 12, base - 8, 11, 8, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx, base - 12, 10, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#8d6e63'; circle(cx - 14, base - 10, 2, '#8d6e63'); circle(cx + 10, base - 10, 2, '#8d6e63'); circle(cx - 2, base - 14, 2, '#8d6e63');
       } else { // sunflower
         ctx.strokeStyle = '#3d8b40'; ctx.lineWidth = 6;
         ctx.beginPath(); ctx.moveTo(cx, base); ctx.lineTo(cx, base - 52); ctx.stroke();
@@ -619,12 +681,11 @@
     text('🌻 Sunpetal Acres', 40, 36, 28, '#ffe066', 'left', true);
     text('Grow • Water • Harvest', 42, 60, 13, '#d3f9d8', 'left');
 
-    // ---- HUD top-right: coins, day, goal ----
+    // ---- HUD top-right: coins, day, goal (coins + all 12 crops + Day 15) ----
     ctx.fillStyle = 'rgba(20,60,25,0.85)'; rr(700, 16, 556, 56, 12); ctx.fill();
     text('🪙 ' + S.coins + ' coins', 724, 36, 22, '#ffe066', 'left', true);
-    text('Goal ' + GOAL, 724, 60, 13, '#d3f9d8', 'left');
-    ctx.fillStyle = '#1c3d24'; rr(880, 50, 150, 12, 6); ctx.fill();
-    ctx.fillStyle = '#ffd43b'; rr(880, 50, 150 * Math.min(1, S.coins / GOAL), 12, 6); ctx.fill();
+    var goalCoins = S.coins >= GOAL, goalCrops = typesHarvested() >= CROPS.length, goalDay = S.day >= 15;
+    text('Goal ' + GOAL + 'c ' + (goalCoins ? '✓' : '·') + '  Crops ' + typesHarvested() + '/12 ' + (goalCrops ? '✓' : '·') + '  Day 15+ ' + (goalDay ? '✓' : '·'), 724, 60, 13, '#d3f9d8', 'left');
     text('Day ' + S.day + ' / ' + YEAR_DAYS, 1060, 36, 20, '#fff', 'left', true);
     text(S.won && S.over ? '🏆 Goal reached!' : (S.over ? 'Year over' : 'Keep growing!'), 1060, 60, 13, '#d3f9d8', 'left');
 
@@ -700,28 +761,37 @@
       if (bi2 === 0) text('🐝', bee.x, bee.y - 22, 13, '#fff', 'center', true);
     }
 
-    // ---- seed inventory panel (bottom-left): 8 crops, two rows of 4 ----
-    ctx.fillStyle = 'rgba(255,255,255,0.95)'; rr(24, 560, 420, 116, 12); ctx.fill();
-    text('🌱 SEED INVENTORY (8 crops)  —  click a bed to plant', 40, 578, 13, '#495057', 'left', true);
-    for (var ci2 = 0; ci2 < 8; ci2++) {
-      var d = CROPS[ci2], px = 40 + (ci2 % 4) * 102, py = 588 + Math.floor(ci2 / 4) * 40;
+    // ---- seed inventory panel (bottom-left): 12 crops, three rows of 4 ----
+    ctx.fillStyle = 'rgba(255,255,255,0.95)'; rr(24, 560, 420, 154, 12); ctx.fill();
+    text('🌱 SEED INVENTORY (12 crops)  —  click a bed to plant', 40, 578, 13, '#495057', 'left', true);
+    for (var ci2 = 0; ci2 < 12; ci2++) {
+      var d = CROPS[ci2], px = 40 + (ci2 % 4) * 102, py = 586 + Math.floor(ci2 / 4) * 36;
       var sel = S.selected === ci2;
       ctx.fillStyle = sel ? '#d3f9d8' : '#f1f3f5';
-      rr(px, py, 90, 34, 8); ctx.fill();
-      if (sel) { ctx.strokeStyle = '#2b8a3e'; ctx.lineWidth = 3; rr(px, py, 90, 34, 8); ctx.stroke(); }
-      circle(px + 12, py + 17, 8, d.color);
-      if (d.id === 'sunflower') circle(px + 12, py + 17, 3, '#7a4a12');
-      if (d.id === 'corn') { ctx.fillStyle = '#4c9a2a'; ctx.fillRect(px + 9, py + 6, 6, 22); }
-      text(d.name, px + 26, py + 12, 11, '#212529', 'left', true);
-      text('×' + S.seeds[d.id] + ' · ' + d.value + 'c [' + d.key + ']', px + 26, py + 25, 10, '#495057', 'left');
+      rr(px, py, 90, 32, 8); ctx.fill();
+      if (sel) { ctx.strokeStyle = '#2b8a3e'; ctx.lineWidth = 3; rr(px, py, 90, 32, 8); ctx.stroke(); }
+      circle(px + 12, py + 16, 8, d.color);
+      if (d.id === 'sunflower') circle(px + 12, py + 16, 3, '#7a4a12');
+      if (d.id === 'corn') { ctx.fillStyle = '#4c9a2a'; ctx.fillRect(px + 9, py + 5, 6, 22); }
+      if (d.id === 'broccoli') { circle(px + 12, py + 16, 4, '#43a047'); }
+      if (d.id === 'potato') { ctx.fillStyle = '#6b4423'; ctx.fillRect(px + 4, py + 20, 16, 6); }
+      text(d.name, px + 26, py + 11, 11, '#212529', 'left', true);
+      text('×' + S.seeds[d.id] + ' · ' + d.value + 'c [' + d.key + ']', px + 26, py + 24, 10, '#495057', 'left');
     }
+    // content-count strip: everything the game offers, countable at a glance
+    text('12 crops · 3 bees · aphids · 3 can levels · 7 sounds · 3 achievements', 234, 705, 11, '#495057', 'center', true);
 
-    // ---- harvest inventory panel (bottom-right of beds area) ----
+    // ---- harvest inventory panel (bottom-right of beds area): all 12 crops ----
     ctx.fillStyle = 'rgba(255,255,255,0.95)'; rr(700, 560, 260, 76, 12); ctx.fill();
     text('🧺 HARVEST — earned ' + S.earned + 'c', 716, 578, 13, '#495057', 'left', true);
-    text('Carrot ×' + S.harvest.carrot + '  Tomato ×' + S.harvest.tomato + '  Pumpkin ×' + S.harvest.pumpkin, 716, 598, 12, '#212529', 'left');
-    text('Sunflower ×' + S.harvest.sunflower + '  Strawberry ×' + S.harvest.strawberry, 716, 614, 12, '#212529', 'left');
-    text('Corn ×' + S.harvest.corn + '  Eggplant ×' + S.harvest.eggplant + '  Cabbage ×' + S.harvest.cabbage, 716, 630, 12, '#212529', 'left');
+    for (var hl = 0; hl < 3; hl++) {
+      var parts = [];
+      for (var hc = 0; hc < 4; hc++) {
+        var hd = CROPS[hl * 4 + hc];
+        parts.push(hd.name + ' ×' + S.harvest[hd.id]);
+      }
+      text(parts.join('  '), 716, 598 + hl * 16, 12, '#212529', 'left');
+    }
 
     // ---- message bar + Next Day button ----
     ctx.fillStyle = 'rgba(20,60,25,0.85)'; rr(460, 640, 580, 46, 10); ctx.fill();
@@ -736,18 +806,19 @@
 
   function drawTitleOverlay() {
     ctx.fillStyle = 'rgba(10,40,15,0.55)'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = 'rgba(255,255,255,0.97)'; rr(340, 130, 600, 420, 18); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.97)'; rr(340, 130, 600, 450, 18); ctx.fill();
     text('🌻', 640, 190, 52, '#000', 'center');
     text('Sunpetal Acres', 640, 268, 44, '#2b8a3e', 'center', true);
     text('A tiny gardening game', 640, 308, 18, '#495057', 'center');
     text('Plant seeds • Water them • Harvest for coins', 640, 344, 16, '#212529', 'center');
-    text('Reach 300 coins before Day 28 ends!', 640, 372, 16, '#e8590c', 'center', true);
+    text('Win: 300 coins + harvest all 12 crops + reach Day 15, before Day 28 ends!', 640, 372, 16, '#e8590c', 'center', true);
     text('Carrot 12c  •  Tomato 20c  •  Pumpkin 35c  •  Sunflower 28c', 640, 406, 14, '#495057', 'center');
     text('Strawberry 24c  •  Corn 30c  •  Eggplant 26c  •  Cabbage 22c', 640, 428, 14, '#495057', 'center');
-    text('🐝 Bees pollinate flowers (+5c)  •  🐛 Squash aphids  •  ⬆ Upgrade your can [U]  •  🔊 Mute [M]', 640, 452, 12, '#495057', 'center');
-    ctx.fillStyle = '#2b8a3e'; rr(520, 470, 240, 48, 12); ctx.fill();
-    text('▶  Start Gardening', 640, 495, 18, '#fff', 'center', true);
-    text('Click a bed to plant  •  Keys 1–8 pick seeds  •  Space waters  •  H harvests', 640, 536, 12, '#868e96', 'center');
+    text('Lettuce 14c  •  Pepper 32c  •  Broccoli 24c  •  Potato 18c', 640, 448, 14, '#495057', 'center');
+    text('🐝 Bees pollinate flowers (+5c)  •  🐛 Squash aphids  •  ⬆ Upgrade your can [U]  •  🔊 Mute [M]', 640, 472, 12, '#495057', 'center');
+    ctx.fillStyle = '#2b8a3e'; rr(520, 490, 240, 48, 12); ctx.fill();
+    text('▶  Start Gardening', 640, 515, 18, '#fff', 'center', true);
+    text('Click a bed to plant  •  Keys 1–9, 0, -, = pick seeds  •  Space waters  •  H harvests', 640, 556, 12, '#868e96', 'center');
   }
 
   function drawEndOverlay() {
@@ -755,24 +826,45 @@
     ctx.fillStyle = 'rgba(255,255,255,0.97)'; rr(340, 130, 600, 430, 18); ctx.fill();
     text(S.won ? '🏆 Harvest Festival!' : '🌾 Season\'s End', 640, 180, 36, '#2b8a3e', 'center', true);
     text(S.won ? 'You reached the goal — Sunpetal Acres thrives!' : 'The year is over — so close! Try again next spring.', 640, 220, 15, '#495057', 'center');
-    text('Final coins: ' + S.coins + '  (goal ' + GOAL + ')', 640, 262, 20, '#212529', 'center', true);
-    text('Coins earned: ' + S.earned, 640, 296, 16, '#212529', 'center');
-    text('Harvested:  Carrot ×' + S.harvest.carrot + '   Tomato ×' + S.harvest.tomato + '   Pumpkin ×' + S.harvest.pumpkin, 640, 330, 15, '#212529', 'center');
-    text('Sunflower ×' + S.harvest.sunflower + '   Strawberry ×' + S.harvest.strawberry + '   Corn ×' + S.harvest.corn, 640, 356, 15, '#212529', 'center');
-    text('Eggplant ×' + S.harvest.eggplant + '   Cabbage ×' + S.harvest.cabbage, 640, 382, 15, '#212529', 'center');
-    var total = S.harvest.carrot + S.harvest.tomato + S.harvest.pumpkin + S.harvest.sunflower + S.harvest.strawberry + S.harvest.corn + S.harvest.eggplant + S.harvest.cabbage;
-    text('Total crops harvested: ' + total + '   •   Days played: ' + Math.min(S.day, YEAR_DAYS), 640, 410, 16, '#2b8a3e', 'center', true);
+    text('Final coins: ' + S.coins + '  (goal ' + GOAL + 'c + all 12 crops + Day 15)', 640, 262, 20, '#212529', 'center', true);
+    text('Coins earned: ' + S.earned + '   •   Crops harvested: ' + typesHarvested() + '/12 types', 640, 296, 16, '#212529', 'center');
+    for (var el = 0; el < 3; el++) {
+      var eparts = [];
+      for (var ec = 0; ec < 4; ec++) {
+        var ed = CROPS[el * 4 + ec];
+        eparts.push(ed.name + ' ×' + S.harvest[ed.id]);
+      }
+      text(eparts.join('   '), 640, 330 + el * 26, 15, '#212529', 'center');
+    }
+    var total = 0;
+    for (var ti = 0; ti < CROPS.length; ti++) total += S.harvest[CROPS[ti].id];
+    text('Total crops harvested: ' + total + '   •   Days played: ' + Math.min(S.day, YEAR_DAYS), 640, 416, 16, '#2b8a3e', 'center', true);
     var ach = [];
     if (S.achievements.firstHarvest) ach.push('🏅 First Harvest');
     if (S.achievements.coins100) ach.push('💰 100 Coins');
-    if (S.achievements.all8) ach.push('🌈 All 8 Crops Grown');
-    text(ach.length ? 'Achievements: ' + ach.join('  •  ') : 'Achievements: none yet — keep growing!', 640, 436, 14, '#e8590c', 'center', true);
+    if (S.achievements.all12) ach.push('🌈 All 12 Crops Grown');
+    text(ach.length ? 'Achievements: ' + ach.join('  •  ') : 'Achievements: none yet — keep growing!', 640, 442, 14, '#e8590c', 'center', true);
     ctx.fillStyle = '#2b8a3e'; rr(520, 462, 240, 48, 12); ctx.fill();
     text('↻  Play Again  [R]', 640, 487, 18, '#fff', 'center', true);
     text('Thanks for playing Sunpetal Acres!', 640, 536, 13, '#868e96', 'center');
   }
 
   // ---- boot ----
+  // Read-only debug hook for automated playtests (no gameplay effect).
+  window.Sunpetal = {
+    state: function () {
+      return {
+        day: S.day, coins: S.coins, earned: S.earned, water: S.water,
+        over: S.over, won: S.won, canLevel: S.canLevel, selected: S.selected,
+        typesHarvested: typesHarvested(),
+        harvest: JSON.parse(JSON.stringify(S.harvest)),
+        seeds: JSON.parse(JSON.stringify(S.seeds)),
+        beds: S.beds.map(function (b) {
+          return { crop: b.crop, growth: Math.round(b.growth * 1000) / 1000, moisture: Math.round(b.moisture * 100) / 100, pollinated: b.pollinated, pest: b.pest };
+        }),
+      };
+    },
+  };
   draw();
   if (!SHOT) requestAnimationFrame(tick);
   else document.title = 'Sunpetal Acres — shot ' + SHOT;
